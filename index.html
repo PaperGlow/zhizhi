@@ -1908,7 +1908,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         const rightH = 150 + tagsH;
         const descBoxH = Math.max(50, descLines.length * descLH);
         const leftH = descBoxH + 12 + goH;
-        const bodyH = 14 + Math.max(leftH, rightH) + 14;
+        const contentH = Math.max(leftH, rightH);
+        const FOOTER_GAP = 10, FOOTER_LH = 16, FOOTER_BOTTOM = 10;
+        const bodyH = 14 + contentH + FOOTER_GAP + FOOTER_LH + FOOTER_BOTTOM;
         const cardH = 2 + HEADER_H + nameH + bodyH + 2;
         const canvasW = MARGIN * 2 + CARD_W;
         const canvasH = CARD_Y + cardH + 24 + 8;
@@ -2053,6 +2055,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
                 ty += CHIP_H + CHIP_GAP;
             }
         }
+
+        // 卡片左下角的网站地址（灰色）
+        ctx.fillStyle = '#A6A6A6';
+        ctx.font = shareFont(13);
+        ctx.textBaseline = 'top';
+        ctx.textAlign = 'left';
+        ctx.fillText('zhizhi.cn.mt', innerX + 14, bodyY + contentH + FOOTER_GAP);
 
         // 蜘蜘：从卡片上方探头，眼睛固定看向正下方
         ctx.save();
