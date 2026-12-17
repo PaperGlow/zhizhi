@@ -5,6 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/x-icon" href="../../favicon.ico">
     <title>蜘蜘的菜单</title>
+    <meta name="description" content="有一些页面蜘蜘没有放到主页面，就全部汇总到这里了。">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="蜘蜘">
+    <meta property="og:title" content="蜘蜘的菜单">
+    <meta property="og:description" content="有一些页面蜘蜘没有放到主页面，就全部汇总到这里了。">
+    <meta property="og:url" content="https://zhizhi.cn.mt/about/menu/">
+    <meta property="og:locale" content="zh_CN">
     <style>
         :root {
             --pure-white: #FFFFFF;
@@ -50,6 +57,7 @@
             padding: 0 20px;
             z-index: 100;
             border-bottom: 2px solid var(--pure-black);
+            line-height: normal;
         }
         #top-bar .title {
             font-size: 26px;
@@ -424,11 +432,9 @@
     }
 
     // ---------- 弹窗与蜘蜘动画 ----------
-    const isMobile = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
     let overlayVisible = false, isDraggingPopup = false;
     let popupDragStartX=0, popupDragStartY=0, popupStartLeft=0, popupStartTop=0;
     let popupSpiderCanvas = null, popupSpiderCtx = null;
-    let mouseX = window.innerWidth/2, mouseY = window.innerHeight/2;
 
     const overlayEl = document.getElementById('overlay');
     const popupEl = document.getElementById('popup');
@@ -488,12 +494,13 @@
     }
 
     const POPUP_BR = 16, POPUP_SEG1 = 10*POPUP_BR/30, POPUP_SEG2 = 20*POPUP_BR/30, POPUP_BEND = 1.5;
-    function drawPopupSpider(mx, my) {
+    function drawPopupSpider() {
         if (!popupSpiderCtx) return;
         const w=90, h=60;
         popupSpiderCtx.clearRect(0,0,w,h);
         const bx = w/2, by = h - POPUP_BR*0.5;
-        drawSpider(popupSpiderCtx, w, h, bx, by, POPUP_BR, POPUP_SEG1, POPUP_SEG2, POPUP_BEND, mx, my);
+        // 菜单页的蜘蜘不追鼠标，视线固定看向正下方
+        drawSpider(popupSpiderCtx, w, h, bx, by, POPUP_BR, POPUP_SEG1, POPUP_SEG2, POPUP_BEND, bx, by + 50);
     }
 
     function createPopupSpider() {
@@ -502,17 +509,7 @@
         const canvas = document.createElement('canvas'); canvas.id = 'popup-spider-canvas'; canvas.width = 90; canvas.height = 60;
         wrapper.appendChild(canvas); popupHeader.appendChild(wrapper);
         popupSpiderCanvas = canvas; popupSpiderCtx = canvas.getContext('2d', { alpha: true });
-        if (isMobile) {
-            drawPopupSpider(canvas.width/2, canvas.height - POPUP_BR*0.5 + 12);
-        } else {
-            const rect = canvas.getBoundingClientRect();
-            drawPopupSpider(mouseX - rect.left, mouseY - rect.top);
-            canvas.addEventListener('pointermove', (e) => {
-                if (!overlayVisible) return;
-                const rect = canvas.getBoundingClientRect();
-                drawPopupSpider(e.clientX - rect.left, e.clientY - rect.top);
-            });
-        }
+        drawPopupSpider();
     }
 
     function positionPopup(cx, cy) {
@@ -536,14 +533,7 @@
         goBtn.onclick = () => { if(item.url) window.open(item.url, '_blank'); else alert("蜘蜘还没想好去哪~"); };
         if (!document.getElementById('popup-spider-wrap')) createPopupSpider();
         const wrap = document.getElementById('popup-spider-wrap'); if(wrap) wrap.style.display = 'block';
-        if (popupSpiderCanvas && popupSpiderCtx) {
-            if (isMobile) {
-                drawPopupSpider(popupSpiderCanvas.width/2, popupSpiderCanvas.height - POPUP_BR*0.5 + 12);
-            } else {
-                const rect = popupSpiderCanvas.getBoundingClientRect();
-                drawPopupSpider(mouseX - rect.left, mouseY - rect.top);
-            }
-        }
+        if (popupSpiderCanvas && popupSpiderCtx) drawPopupSpider();
         positionPopup(clickX, clickY);
     }
     function closePopupImmediately() {
@@ -577,16 +567,6 @@
         document.addEventListener('pointerup', () => { if(isDraggingPopup) { isDraggingPopup=false; popupHeader.style.cursor='grab'; } });
         closePopupBtn.addEventListener('click', closePopupImmediately);
         overlayEl.addEventListener('click', (e) => { if(e.target === overlayEl) closePopupImmediately(); });
-    }
-
-    if (!isMobile) {
-        window.addEventListener('mousemove', (e) => {
-            mouseX = e.clientX; mouseY = e.clientY;
-            if (overlayVisible && popupSpiderCanvas && popupSpiderCtx) {
-                const rect = popupSpiderCanvas.getBoundingClientRect();
-                drawPopupSpider(mouseX - rect.left, mouseY - rect.top);
-            }
-        });
     }
 
     // ---------- 渲染菜单 ----------
