@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="referrer" content="origin">
     <link rel="icon" type="image/x-icon" href="favicon.ico">
     <title>蜘蜘 - 带你随便逛逛</title>
@@ -29,8 +29,17 @@
             display: flex; align-items: center; padding: 0 20px; z-index: 100;
             border-bottom: 2px solid var(--pure-black);
         }
-        #top-bar .title { font-size: 26px; font-weight: bold; color: var(--pure-black); margin-right: 14px; }
+        #top-bar .title { font-size: 26px; font-weight: bold; color: var(--pure-black); margin-right: 14px; text-decoration: none; }
         #top-bar .subtitle { font-size: 16px; color: var(--pure-black); opacity: 0.8; }
+        #top-bar .top-bar-btn {
+            position: absolute; top: 50%; transform: translateY(-50%);
+            display: inline-block; width: 26px; height: 26px;
+            background: var(--pure-black); color: var(--pure-white);
+            border-radius: 50%; text-align: center; line-height: 26px;
+            text-decoration: none; font-weight: bold; font-family: inherit; cursor: pointer;
+        }
+        #top-bar .menu-btn { right: 50px; }
+        #top-bar .about-btn { right: 14px; }
         #layer-container {
             position: absolute; top: 42px; left: 0; right: 0; bottom: 0; overflow: hidden;
         }
@@ -42,15 +51,11 @@
             border: 2px solid var(--gray-65); border-radius: 6px; color: var(--pure-black);
             font-family: var(--font-mono); font-size: 16px; line-height: 20px;
             white-space: nowrap; cursor: pointer;
+            appearance: none; -webkit-appearance: none;
             z-index: 5;
-            will-change: left, top;
-            animation: tag-pop-in 0.3s ease-out;
+            left: 0; top: 0;
+            will-change: transform;
             touch-action: none;
-        }
-        @keyframes tag-pop-in {
-            0% { transform: scale(0); opacity: 0; }
-            50% { transform: scale(1.2); opacity: 1; }
-            100% { transform: scale(1); opacity: 1; }
         }
 
         #spider-btn-area {
@@ -59,7 +64,7 @@
             z-index: 10;
             pointer-events: none;
         }
-        #spider-canvas { pointer-events: none; }
+        #spider-canvas { width: 240px; height: 200px; pointer-events: none; }
         #random-btn {
             pointer-events: auto; cursor: pointer; background-color: var(--pure-black);
             color: var(--pure-white); border: 2px solid var(--pure-black);
@@ -103,7 +108,8 @@
             width: 30px; height: 30px; background-color: var(--pure-black);
             color: var(--pure-white); display: flex; align-items: center; justify-content: center;
             cursor: pointer; border: 1px solid var(--pure-black); font-size: 18px;
-            pointer-events: auto;
+            pointer-events: auto; padding: 0;
+            appearance: none; -webkit-appearance: none;
         }
 
         .popup-name {
@@ -148,34 +154,31 @@
             pointer-events: auto;
             background: transparent !important;
         }
+        .tag:focus-visible { outline: 2px solid var(--pure-black); outline-offset: 2px; }
+        .popup-image.pixelated { image-rendering: pixelated; }
+        .todo { color: var(--gray-65); }
+        @media (prefers-reduced-motion: reduce) {
+            #popup, #overlay { transition: none; }
+        }
+
         .hidden { display: none !important; }
     </style>
 </head>
 <body>
 
 <div id="top-bar">
-    <span class="title">蜘蜘</span>
+    <a class="title" href="./">蜘蜘</a>
     <span class="subtitle">带你随便逛逛</span>
 
     <!-- 菜单按钮（三条横线） -->
-    <a href="https://zhizhi.cn.mt/about/menu"
+    <a href="./about/menu/"
        class="top-bar-btn menu-btn"
-       style="position:absolute; right:50px; top:50%; transform:translateY(-50%);
-              display:inline-block; width:26px; height:26px;
-              background:var(--pure-black); color:var(--pure-white);
-              border-radius:50%; text-align:center; line-height:26px;
-              text-decoration:none; font-weight:bold; font-family:inherit; cursor:pointer;"
-       title="菜单">≡</a>
+       title="菜单" aria-label="菜单">≡</a>
 
     <!-- 关于按钮 -->
-    <a href="https://zhizhi.cn.mt/about/"
+    <a href="./about/"
        class="top-bar-btn about-btn"
-       style="position:absolute; right:14px; top:50%; transform:translateY(-50%);
-              display:inline-block; width:26px; height:26px;
-              background:var(--pure-black); color:var(--pure-white);
-              border-radius:50%; text-align:center; line-height:26px;
-              text-decoration:none; font-weight:bold; font-family:inherit; cursor:pointer;"
-       title="关于 / About">?</a>
+       title="关于 / About" aria-label="关于">?</a>
 </div>
 
 <div id="layer-container">
@@ -188,10 +191,10 @@
 </div>
 
 <div id="overlay"></div>
-<div id="popup">
+<div id="popup" role="dialog" aria-modal="true" aria-labelledby="popup-name">
     <div class="popup-header" id="popup-header">
         <span class="title-text">蜘蜘带你去这里</span>
-        <div class="close-btn" id="close-popup">✕</div>
+        <button class="close-btn" id="close-popup" type="button" aria-label="关闭">✕</button>
     </div>
     <div class="popup-name" id="popup-name"></div>
     <div class="popup-body">
@@ -208,7 +211,12 @@
 
 <script>
 (function() {
+    // ========== 数据：标签池与收录站点 ==========
     const TAG_POOL = ["#不安","#个人站","#书籍","#博客","#古早","#哲思","#多媒体","#情绪","#技术","#故事","#教程","#欢乐","#游戏","#社区","#神秘","#科学","#艺术","#谜题","#资源","#高能预警","#非实证"];
+    // 每条收录的五个字段：
+    //   name 名称 / desc 简介（人写的）/ url 链接
+    //   img  "auto" = 取站点图标，"placeholder" = 用占位图，其他值当作图片 URL
+    //   tags 必须来自上面的 TAG_POOL（editor.html 会校验）
     const PAGES = [
     {
         "name": "Trevor Henderson Creations",
@@ -637,7 +645,7 @@
         "name": "科伦拜恩遗址",
         "desc": "“本网站讲述了那天发生的残酷事实。这是对埃里克·哈里斯和迪兰·克莱博尔德行为及其后果的事实审视。”",
         "img": "auto",
-        "url": "http://www.acolumbinesite.com/",
+        "url": "https://www.acolumbinesite.com/",
         "tags": [
             "#故事",
             "#不安"
@@ -815,7 +823,7 @@
         "name": "糖果盒博客",
         "desc": "alienmelon的个人网站，制作了《EVERYTHING WILL BE OK》在内的许多艺术作品，风格相当独特。",
         "img": "auto",
-        "url": "http://www.nathalielawhead.com/candybox/",
+        "url": "https://www.nathalielawhead.com/candybox/",
         "tags": [
             "#博客",
             "#艺术",
@@ -1338,7 +1346,7 @@
         "name": "暗地病孩子",
         "desc": "“我们病了，寄居在腐烂且安逸的城市之中。”",
         "img": "auto",
-        "url": "http://sickbaby.org",
+        "url": "https://sickbaby.org",
         "tags": [
             "#古早",
             "#情绪",
@@ -1383,7 +1391,7 @@
         "name": "BROFIST.IO",
         "desc": "一个多人游戏网站，不过似乎没什么人……",
         "img": "auto",
-        "url": "http://brofist.io/",
+        "url": "https://brofist.io/",
         "tags": [
             "#游戏",
             "#欢乐"
@@ -1417,7 +1425,7 @@
         "name": "你会选吗？",
         "desc": "请选择，这个世界上没有不付出代价的收获……",
         "img": "auto",
-        "url": "http://willyoupressthebutton.com/",
+        "url": "https://willyoupressthebutton.com/",
         "tags": [
             "#谜题",
             "#哲思"
@@ -1438,7 +1446,7 @@
         "name": "纸飞机",
         "desc": "网站收录了几乎所有能用纸折出来的飞机样式。",
         "img": "auto",
-        "url": "http://www.foldnfly.com/",
+        "url": "https://www.foldnfly.com/",
         "tags": [
             "#教程",
             "#欢乐"
@@ -1458,7 +1466,7 @@
         "name": "熊猫频道",
         "desc": "大熊猫的24小时实时直播，可爱捏www",
         "img": "auto",
-        "url": "http://live.ipanda.com/",
+        "url": "https://live.ipanda.com/",
         "tags": [
             "#资源",
             "#欢乐"
@@ -1496,7 +1504,7 @@
         "name": "Scribbls",
         "desc": "无厘头涂鸦，展示了任意两个东西相加的结果。",
         "img": "auto",
-        "url": "http://www.scribbls.com/",
+        "url": "https://www.scribbls.com/",
         "tags": [
             "#艺术",
             "#欢乐",
@@ -1507,7 +1515,7 @@
         "name": "日常用语",
         "desc": "各个语言的日常用语合集。",
         "img": "auto",
-        "url": "http://www.languageguide.org/",
+        "url": "https://www.languageguide.org/",
         "tags": [
             "#教程"
         ]
@@ -1536,7 +1544,7 @@
         "name": "经典DOS游戏大全",
         "desc": "记得98年的时候，全国电脑游戏厅的兴起，我们一众有志青年疯狂的为之着迷。",
         "img": "auto",
-        "url": "http://www.dosgamesarchive.com/",
+        "url": "https://www.dosgamesarchive.com/",
         "tags": [
             "#游戏",
             "#古早"
@@ -1546,7 +1554,7 @@
         "name": "人类日历",
         "desc": "这个网站是一个日历，但每天的日期都由一个不同的人拿着。",
         "img": "auto",
-        "url": "http://www.humancalendar.com/",
+        "url": "https://www.humancalendar.com/",
         "tags": [
             "#艺术",
             "#欢乐"
@@ -1556,7 +1564,7 @@
         "name": "时光邮局",
         "desc": "给未来的自己写信，也可以阅读别人的公开信件……会看到吗？",
         "img": "auto",
-        "url": "http://hi2future.com/",
+        "url": "https://hi2future.com/",
         "tags": [
             "#故事",
             "#社区",
@@ -1595,7 +1603,8 @@
     }
 ];
 
-    const isMobile = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    // ========== 元素引用、可调参数与运行状态 ==========
+    const isMobile = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 
     const layerContainer = document.getElementById('layer-container');
     const bgCanvas = document.getElementById('bg-canvas');
@@ -1626,6 +1635,19 @@
     let popupDragStartX = 0, popupDragStartY = 0;
     let popupStartLeft = 0, popupStartTop = 0;
 
+    // 桌面端视线：限制最大转动角速度（弧度/秒）。
+    // 原来眼睛每帧直接指向鼠标，瞬间盯住的感觉像"被监视"；限速后它会慢慢转过去。
+    const GAZE_MAX_SPEED = 20.0;
+    let gazeAngle = 0, gazeReady = false, gazeAt = 0;
+
+    // 鼠标长时间不动时，会自己转头去看看标签，而不是一直盯着光标——不然看起来像一台摄像头。
+    let lastPointerAt = performance.now();
+    let idleAimEl = null, nextIdleAt = 0;
+    // 发呆时每 3~6 秒换一个标签看
+    const IDLE_SWITCH_MIN_MS = 3000;
+    const IDLE_SWITCH_RAND_MS = 3000;
+
+    // 美术参数：全部基于 spider-canvas 的 240×200 坐标系，改画布尺寸时这里要同步改
     const SPIDER_BODY = { x:120, y:120, r:30, seg1:10, seg2:20, bend:1.5 };
     const EYE_RADII = [5,8,8,5], EYE_CX = [5,18,34,47], EYE_TOTAL_W = 52;
     let popupSpiderCanvas, popupSpiderCtx;
@@ -1633,17 +1655,42 @@
     let targetVirtualX = SPIDER_BODY.x, targetVirtualY = SPIDER_BODY.y;
     let virtualMX = targetVirtualX, virtualMY = targetVirtualY;
     let lastTargetSwitchTime = 0, switchInterval = 3000;
+    // 触屏没有 hover，位移 3px 就判成拖拽太容易误触，所以移动端放大到 10px
     const DRAG_THRESHOLD = isMobile ? 10 : 3;
     let gazeTargetTag = null;      // 移动端视线锁定的元素
 
     // 最近推荐历史（最多5条）
     let recentRecommendations = [];
 
+    // ========== 工具函数：DPR、位移、数量上限、首屏播种 ==========
+    const MAX_TAGS = 24;
+
+    // DPR 适配：backing store 放大 dpr 倍，绘图坐标仍按 CSS px 书写
+    function fitCanvas(canvas, cssW, cssH) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+        canvas.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // 用 transform 位移，避免每帧触发 layout
+    function placeTag(tag) {
+        tag.el.style.transform = 'translate3d(' + tag.x + 'px,' + tag.y + 'px,0)';
+    }
+
+    function trimTags() {
+        while (tags.length > MAX_TAGS) {
+            const oldest = tags.shift();
+            oldest.el.remove();
+        }
+    }
+
     function randomSpeed() {
         const speed = 30 + Math.random() * 30, angle = Math.random() * 2 * Math.PI;
         return { vx: speed * Math.cos(angle), vy: speed * Math.sin(angle) };
     }
 
+    // ========== 弹窗：图标抓取与内容填充 ==========
     function getPlaceholderImg(text) {
         const safeText = text || '?';
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" viewBox="0 0 150 150">
@@ -1684,35 +1731,49 @@
             if (settled) return;
             settled = true;
             popupImg.src = faviconUrl;
+            // 16×16 的 favicon 放大到 150px 会很糊，改用像素化呈现，反而更像"古早"图标
+            popupImg.classList.toggle('pixelated', testImg.naturalWidth > 0 && testImg.naturalWidth < 64);
         };
         testImg.onload = success;
         testImg.onerror = fail;
         testImg.src = faviconUrl;
+        // 图标请求可能一直挂着；2 秒后强制回退。settled 保证 onload / onerror / 超时只生效一次
         setTimeout(() => { if (!settled) fail(); }, 2000);
     }
 
     function resizeBgCanvas() {
         const rect = layerContainer.getBoundingClientRect();
-        bgCanvas.width = rect.width; bgCanvas.height = rect.height;
-        lineCanvas.width = rect.width; lineCanvas.height = rect.height;
+        fitCanvas(bgCanvas, rect.width, rect.height);
+        fitCanvas(lineCanvas, rect.width, rect.height);
         drawGrid();
     }
     function drawGrid() {
-        bgCtx.clearRect(0,0,bgCanvas.width,bgCanvas.height);
-        bgCtx.fillStyle='#F2F2F2'; bgCtx.fillRect(0,0,bgCanvas.width,bgCanvas.height);
+        const w = bgCanvas.clientWidth, h = bgCanvas.clientHeight;
+        bgCtx.clearRect(0,0,w,h);
+        bgCtx.fillStyle='#F2F2F2'; bgCtx.fillRect(0,0,w,h);
         bgCtx.fillStyle='#D9D9D9';
-        for (let x=20; x<bgCanvas.width; x+=20)
-            for (let y=20; y<bgCanvas.height; y+=20)
+        for (let x=20; x<w; x+=20)
+            for (let y=20; y<h; y+=20)
                 bgCtx.fillRect(x-1,y-1,2,2);
     }
 
+    // ========== 标签：创建、漂移与拖拽 ==========
     function createTagElement(type) {
-        const el = document.createElement('div');
+        const el = document.createElement('button');
+        el.type = 'button';
         el.className = 'tag'; el.textContent = type; el.dataset.type = type;
+        el.setAttribute('aria-label', type + ' 标签：推荐相关页面');
         layerContainer.appendChild(el);
         el.addEventListener('pointerdown', onTagPointerDown);
         el.addEventListener('contextmenu', e => e.preventDefault());
-        el.addEventListener('animationend', () => { el.style.animation = 'none'; }, { once: true });
+        // 键盘可达：Enter / Space 等同点击标签
+        el.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
+            const r = el.getBoundingClientRect();
+            const cr = layerContainer.getBoundingClientRect();
+            recommendRandom(type, r.left + r.width / 2 - cr.left, r.top + r.height / 2 - cr.top);
+        });
         return el;
     }
 
@@ -1730,8 +1791,8 @@
         }
         const tagData = { el, x, y, vx, vy, type, tagWidth, tagHeight, recCount: 0 };
         tags.push(tagData);
-        el.style.left = x + 'px';
-        el.style.top = y + 'px';
+        placeTag(tagData);
+        trimTags();
     }
 
     function isMouseOverTag(tagEl) {
@@ -1769,6 +1830,9 @@
     }
 
     document.addEventListener('pointermove', (e) => {
+        // 按住标签时，pointerdown 的 preventDefault 会抑制兼容的 mousemove，
+        // 导致 mouseX/mouseY 停在拖拽起点、蜘蛛不跟着看——这里顺手同步一次。
+        if (!isMobile) { mouseX = e.clientX; mouseY = e.clientY; lastPointerAt = performance.now(); }
         if (isDraggingPopup) {
             const dx = e.clientX - popupDragStartX, dy = e.clientY - popupDragStartY;
             let newLeft = popupStartLeft + dx, newTop = popupStartTop + dy;
@@ -1785,34 +1849,42 @@
         const containerRect = layerContainer.getBoundingClientRect();
         draggingTag.x = e.clientX - containerRect.left - dragOffsetX;
         draggingTag.y = e.clientY - containerRect.top - dragOffsetY;
-        draggingTag.el.style.left = draggingTag.x + 'px';
-        draggingTag.el.style.top = draggingTag.y + 'px';
+        placeTag(draggingTag);
         if (Math.abs(e.clientX - dragStartX) > DRAG_THRESHOLD || Math.abs(e.clientY - dragStartY) > DRAG_THRESHOLD) dragMoved = true;
     });
 
+    // 只有一个 document 级 pointerup：原先第二个监听器会因第一个已把
+    // draggingTag 置空，而在「把标签拖到蜘蛛身上松手」时误生成新标签。
     document.addEventListener('pointerup', (e) => {
         if (isDraggingPopup) {
             isDraggingPopup = false;
             popupHeader.style.cursor = '';
             return;
         }
-        if (!draggingTag) return;
-        const tag = draggingTag;
-        tag.el.style.zIndex = '5';
-        tag.el.style.transition = '';
-        tag.el.releasePointerCapture(e.pointerId);
-
-        if (!dragMoved) {
-            e.preventDefault();
-            const containerRect = layerContainer.getBoundingClientRect();
-            recommendRandom(tag.type, e.clientX - containerRect.left, e.clientY - containerRect.top);
-        } else {
-            const speed = randomSpeed();
-            tag.vx = speed.vx; tag.vy = speed.vy;
+        if (draggingTag) {
+            const tag = draggingTag;
+            draggingTag = null;
+            tag.el.style.zIndex = '5';
+            tag.el.style.transition = '';
+            if (tag.el.hasPointerCapture && tag.el.hasPointerCapture(e.pointerId)) {
+                tag.el.releasePointerCapture(e.pointerId);
+            }
+            if (!dragMoved) {
+                e.preventDefault();
+                const containerRect = layerContainer.getBoundingClientRect();
+                recommendRandom(tag.type, e.clientX - containerRect.left, e.clientY - containerRect.top);
+            } else {
+                const speed = randomSpeed();
+                tag.vx = speed.vx; tag.vy = speed.vy;
+            }
+            tag.el.dataset.hovered = (!isMobile && isMouseOverTag(tag.el)) ? 'true' : 'false';
+            return;
         }
-        if (isMobile) tag.el.dataset.hovered = 'false';
-        else tag.el.dataset.hovered = isMouseOverTag(tag.el) ? 'true' : 'false';
-        draggingTag = null;
+        if (overlayVisible) return;
+        if (isPointInSpiderBody(e.clientX, e.clientY)) {
+            e.preventDefault(); e.stopPropagation();
+            handleSpiderClick(e.clientX, e.clientY);
+        }
     });
 
     popupHeader.addEventListener('pointerdown', (e) => {
@@ -1827,14 +1899,6 @@
         e.preventDefault();
     });
 
-    document.addEventListener('pointerup', (e) => {
-        if (draggingTag || isDraggingPopup) return;
-        if (overlayVisible) return;
-        if (isPointInSpiderBody(e.clientX, e.clientY)) {
-            e.preventDefault(); e.stopPropagation();
-            handleSpiderClick(e.clientX, e.clientY);
-        }
-    });
 
     function handleSpiderClick(clientX, clientY) {
         if (spiderClickAnim) cancelAnimationFrame(spiderClickAnim.raf);
@@ -1901,8 +1965,9 @@
     }
 
     function drawLines() {
-        lineCtx.clearRect(0,0,lineCanvas.width,lineCanvas.height);
+        lineCtx.clearRect(0,0,lineCanvas.clientWidth,lineCanvas.clientHeight);
         lineCtx.strokeStyle='#D9D9D9'; lineCtx.lineWidth=1.5;
+        // 只连接 130px 以内的标签——这是"蜘蛛丝只连近处的纸片"的视觉规则，不是性能阈值
         for (let i=0;i<tags.length;i++) for (let j=i+1;j<tags.length;j++){
             const a=tags[i], b=tags[j];
             const ax=a.x+a.tagWidth/2, ay=a.y+a.tagHeight/2, bx=b.x+b.tagWidth/2, by=b.y+b.tagHeight/2;
@@ -1915,18 +1980,19 @@
     function updateTags(deltaTime) {
         if (overlayVisible) return;
         const rect = layerContainer.getBoundingClientRect();
+        // 鼠标压住的标签暂停漂移，否则它会从光标下逃走，永远点不中
         for (let tag of tags) {
             if (tag.el.dataset.hovered === 'true' || draggingTag === tag) continue;
             tag.x += tag.vx * deltaTime; tag.y += tag.vy * deltaTime;
-            tag.tagWidth = tag.el.offsetWidth; tag.tagHeight = tag.el.offsetHeight;
             if (tag.x <= 0) { tag.x = 0; tag.vx *= -1; }
             if (tag.y <= 0) { tag.y = 0; tag.vy *= -1; }
             if (tag.x + tag.tagWidth >= rect.width) { tag.x = rect.width - tag.tagWidth; tag.vx *= -1; }
             if (tag.y + tag.tagHeight >= rect.height) { tag.y = rect.height - tag.tagHeight; tag.vy *= -1; }
-            tag.el.style.left = tag.x + 'px'; tag.el.style.top = tag.y + 'px';
+            placeTag(tag);
         }
     }
 
+    // ========== 蜘蛛绘制（Canvas，帧驱动） ==========
     function drawSpider(ctx, w, h, bx, by, br, seg1, seg2, bend, mx, my, pupilScale) {
         const legAngs = [];
         for (let i=0;i<4;i++) legAngs.push(120+(240-120)*(i/3));
@@ -1955,22 +2021,59 @@
 
     function drawMainSpider() {
         const rect = spiderCanvas.getBoundingClientRect();
-        spiderCtx.clearRect(0,0,spiderCanvas.width,spiderCanvas.height);
+        spiderCtx.clearRect(0,0,rect.width,rect.height);
+        const bx = SPIDER_BODY.x, by = SPIDER_BODY.y;
+        const now = performance.now();
+
         let tx, ty;
-        if (overlayVisible) { tx = frozenMouseX; ty = frozenMouseY; }
-        else if (isMobile) { tx = virtualMX; ty = virtualMY; }
-        else { tx = mouseX - rect.left; ty = mouseY - rect.top; }
-        drawSpider(spiderCtx, spiderCanvas.width, spiderCanvas.height, SPIDER_BODY.x, SPIDER_BODY.y, SPIDER_BODY.r, SPIDER_BODY.seg1, SPIDER_BODY.seg2, SPIDER_BODY.bend, tx, ty, spiderPupilScale);
+        if (isMobile) {
+            tx = virtualMX; ty = virtualMY;
+        } else {
+            // 目标点：弹窗打开时冻结在打开那一刻的鼠标位置；鼠标长时间不动时，
+            // 会自己转头看看某个标签（和手机端的随机注视一致），不再一直盯着光标。
+            let aimX, aimY;
+            const idle = !overlayVisible && now - lastPointerAt > 2600 && tags.length > 0;
+            if (overlayVisible) {
+                aimX = frozenMouseX - rect.left; aimY = frozenMouseY - rect.top;
+            } else if (idle) {
+                // 记住"看的是哪个标签"，每帧重新取它的位置——标签在飘，视线也跟着走
+                if (now >= nextIdleAt || !idleAimEl || !idleAimEl.isConnected) {
+                    idleAimEl = tags[Math.floor(Math.random() * tags.length)].el;
+                    nextIdleAt = now + IDLE_SWITCH_MIN_MS + Math.random() * IDLE_SWITCH_RAND_MS;
+                }
+                const pick = idleAimEl.getBoundingClientRect();
+                aimX = pick.left + pick.width / 2 - rect.left;
+                aimY = pick.top + pick.height / 2 - rect.top;
+            } else {
+                idleAimEl = null;
+                aimX = mouseX - rect.left; aimY = mouseY - rect.top;
+            }
+            // 视线转向目标，但角速度有上限——瞬间盯住鼠标会像"被监视"，慢慢转过去更安静
+            const target = Math.atan2(aimY - by, aimX - bx);
+            if (!gazeReady) { gazeAngle = target; gazeReady = true; gazeAt = now; }
+            const dt = Math.min(0.05, (now - gazeAt) / 1000);
+            gazeAt = now;
+            const diff = Math.atan2(Math.sin(target - gazeAngle), Math.cos(target - gazeAngle));
+            const step = GAZE_MAX_SPEED * dt;
+            gazeAngle += Math.max(-step, Math.min(step, diff));
+            // 用目标到蜘蛛的真实距离决定瞳孔偏移幅度（越近瞳孔越往中心收），
+            // 方向则由限速后的 gazeAngle 决定；两者分开，视线才不只是"原地转圈"。
+            const dist = Math.hypot(aimX - bx, aimY - by);
+            tx = bx + Math.cos(gazeAngle) * dist;
+            ty = by + Math.sin(gazeAngle) * dist;
+        }
+        drawSpider(spiderCtx, rect.width, rect.height, bx, by, SPIDER_BODY.r, SPIDER_BODY.seg1, SPIDER_BODY.seg2, SPIDER_BODY.bend, tx, ty, spiderPupilScale);
     }
 
     function createPopupSpider() {
         const wrapper = document.createElement('div');
         wrapper.id = 'popup-spider-wrap';
         const canvas = document.createElement('canvas');
-        canvas.id = 'popup-spider-canvas'; canvas.width = 90; canvas.height = 60;
+        canvas.id = 'popup-spider-canvas';
         wrapper.appendChild(canvas);
         popupHeader.appendChild(wrapper);
         popupSpiderCanvas = canvas; popupSpiderCtx = canvas.getContext('2d', { alpha: true });
+        fitCanvas(canvas, 90, 60);
         canvas.addEventListener('pointermove', (e) => {
             if (!overlayVisible) return;
             const rect = canvas.getBoundingClientRect();
@@ -1986,10 +2089,12 @@
         drawSpider(popupSpiderCtx, w, h, bx, by, br, POPUP_SPIDER.seg1, POPUP_SPIDER.seg2, POPUP_SPIDER.bend, mx, my, 1);
     }
 
+    // ========== 推荐逻辑：随机挑一个页面并弹窗 ==========
     function recommendRandom(tagType, clickX, clickY) {
         let candidates = PAGES.filter(p => p.tags.includes(tagType) && p.name !== '');
         if (candidates.length === 0) candidates = PAGES.filter(p => p.name !== '');
 
+        // 两层防重复：这里排除最近 5 次推荐过的，下面 recCount 淘汰被反复使用的标签
         let filtered = candidates.filter(p => !recentRecommendations.some(r => r.name === p.name && r.url === p.url));
         if (filtered.length === 0) {
             filtered = PAGES.filter(p => p.name !== '' && !recentRecommendations.some(r => r.name === p.name && r.url === p.url));
@@ -2017,13 +2122,14 @@
             const span = document.createElement('span'); span.textContent = t;
             popupTags.appendChild(span);
         });
-        goBtn.onclick = () => { window.open(item.url, '_blank'); };
+        goBtn.onclick = () => { window.open(item.url, '_blank', 'noopener,noreferrer'); };
         if (!popupSpiderCanvas) createPopupSpider();
         const wrapper = document.getElementById('popup-spider-wrap');
         if (wrapper) wrapper.style.display = 'block';
         const cRect = popupSpiderCanvas.getBoundingClientRect();
         drawPopupSpider(mouseX - cRect.left, mouseY - cRect.top);
 
+        // 标签每被推荐一次 recCount +1，满 4 次就淘汰，避免画面被老标签占满
         const toRemove = [];
         for (let tag of tags) {
             tag.recCount = (tag.recCount || 0) + 1;
@@ -2059,7 +2165,9 @@
         currentRecommendTagType = null;
     }
 
+    // ========== 事件绑定 ==========
     closePopupBtn.addEventListener('click', closePopup);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && overlayVisible) closePopup(); });
     overlay.addEventListener('pointerup', (e) => { if (e.target === overlay) closePopup(); });
     randomBtn.addEventListener('click', (e) => {
         if (overlayVisible) return;
@@ -2071,6 +2179,7 @@
     window.addEventListener('mousemove', (e) => {
         if (isMobile) return;
         mouseX = e.clientX; mouseY = e.clientY;
+        lastPointerAt = performance.now();
         drawMainSpider();
         const rect = spiderCanvas.getBoundingClientRect();
         const overBody = !overlayVisible && Math.hypot(mouseX-rect.left-SPIDER_BODY.x, mouseY-rect.top-SPIDER_BODY.y) <= SPIDER_BODY.r;
@@ -2080,6 +2189,7 @@
         if (overlayVisible && popupSpiderCanvas) drawPopupSpider(mouseX - popupSpiderCanvas.getBoundingClientRect().left, mouseY - popupSpiderCanvas.getBoundingClientRect().top);
     });
 
+    // ========== 主循环与初始化 ==========
     let lastTime = performance.now();
     function gameLoop(now) {
         const delta = Math.min(0.05, (now - lastTime) / 1000); lastTime = now;
@@ -2096,11 +2206,12 @@
         tags.forEach(tag => {
             if (tag.x + tag.tagWidth > rect.width) tag.x = rect.width - tag.tagWidth;
             if (tag.y + tag.tagHeight > rect.height) tag.y = rect.height - tag.tagHeight;
-            tag.el.style.left = tag.x + 'px'; tag.el.style.top = tag.y + 'px';
+            placeTag(tag);
         });
     });
 
     resizeBgCanvas();
+    fitCanvas(spiderCanvas, 240, 200);
     if (isMobile) { pickNewTarget(); virtualMX = targetVirtualX; virtualMY = targetVirtualY; }
     drawMainSpider();
     requestAnimationFrame(gameLoop);

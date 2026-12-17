@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <link rel="icon" type="image/x-icon" href="../../favicon.ico">
     <title>蜘蜘 - FAQ</title>
     <style>
         :root {
@@ -28,7 +28,17 @@
             display: flex; align-items: center; padding: 0 20px; z-index: 100;
             border-bottom: 2px solid var(--pure-black);
         }
-        #top-bar .title { font-size: 26px; font-weight: bold; color: var(--pure-black); }
+        #top-bar .title { font-size: 26px; font-weight: bold; color: var(--pure-black); margin-right: 14px; text-decoration: none; }
+        #top-bar .subtitle { font-size: 16px; color: var(--pure-black); opacity: 0.8; }
+        #top-bar .top-bar-btn {
+            position: absolute; top: 50%; transform: translateY(-50%);
+            display: inline-block; width: 26px; height: 26px;
+            background: var(--pure-black); color: var(--pure-white);
+            border-radius: 50%; text-align: center; line-height: 26px;
+            text-decoration: none; font-weight: bold; font-family: inherit; cursor: pointer;
+        }
+        #top-bar .menu-btn { right: 50px; }
+        #top-bar .about-btn { right: 14px; }
         #content {
             max-width: 700px;
             margin: 64px auto 40px;
@@ -70,11 +80,19 @@
             text-decoration: underline;
         }
         a:hover { opacity: 0.7; }
+        @media (max-width: 560px) {
+            #content { margin: 60px 16px 30px; padding: 18px; }
+            #top-bar .title { font-size: 22px; }
+            h1 { font-size: 20px; }
+        }
     </style>
 </head>
 <body>
 <div id="top-bar">
-    <span class="title">蜘蜘</span>
+    <a class="title" href="../../">蜘蜘</a>
+    <span class="subtitle">带你随便逛逛</span>
+    <a href="../menu/" class="top-bar-btn menu-btn" title="菜单" aria-label="菜单">≡</a>
+    <a href="../" class="top-bar-btn about-btn" title="关于 / About" aria-label="关于">?</a>
 </div>
 <div id="content">
     <h1>蜘蜘 FAQ</h1>

@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+
+# 维护工具，不需要被收录
+Disallow: /editor.html
+Disallow: /blog-editor.html
+
+Sitemap: https://zhizhi.cn.mt/sitemap.xml

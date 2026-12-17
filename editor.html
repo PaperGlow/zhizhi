@@ -3,23 +3,71 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
     <title>蜘蜘数据编辑器</title>
     <style>
         :root {
-            --bg: #f2f2f2;
-            --card: #ffffff;
-            --border: #cccccc;
-            --accent: #000000;
-            --text: #333333;
-            --tag-bg: #eeeeee;
+            --pure-white: #FFFFFF;
+            --pure-black: #000000;
+            --gray-95: #F2F2F2;
+            --gray-85: #D9D9D9;
+            --gray-65: #A6A6A6;
+            --font-mono: "Courier New", Courier, "Liberation Mono", "Consolas", "Noto Sans Mono", monospace;
+            /* 旧变量名作为别名保留，下面样式不用大改 */
+            --bg: var(--gray-95);
+            --card: var(--pure-white);
+            --border: var(--gray-65);
+            --accent: var(--pure-black);
+            --text: var(--pure-black);
+            --tag-bg: var(--gray-95);
         }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: "Courier New", Courier, monospace;
-            background: var(--bg);
+            font-family: var(--font-mono);
+            background-color: var(--gray-95);
+            color: var(--pure-black);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding-bottom: 40px;
+        }
+        #top-bar {
+            position: fixed; top: 0; left: 0; width: 100%; height: 42px;
+            background-color: var(--pure-white);
+            display: flex; align-items: center; padding: 0 20px; z-index: 100;
+            border-bottom: 2px solid var(--pure-black);
+        }
+        #top-bar .title { font-size: 26px; font-weight: bold; color: var(--pure-black); margin-right: 14px; text-decoration: none; }
+        #top-bar .subtitle { font-size: 16px; color: var(--pure-black); opacity: 0.8; }
+        #top-bar .top-bar-btn {
+            position: absolute; top: 50%; transform: translateY(-50%);
+            display: inline-block; width: 26px; height: 26px;
+            background: var(--pure-black); color: var(--pure-white);
+            border-radius: 50%; text-align: center; line-height: 26px;
+            text-decoration: none; font-weight: bold; font-family: inherit; cursor: pointer;
+        }
+        #top-bar .menu-btn { right: 50px; }
+        #top-bar .about-btn { right: 14px; }
+        .container {
+            max-width: 700px;
+            margin: 64px auto 40px;
             padding: 20px;
-            color: var(--text);
-            max-width: 1100px;
-            margin: 0 auto;
+            background-color: var(--pure-white);
+            border: 2px solid var(--pure-black);
+            box-shadow: 8px 8px 0 rgba(0,0,0,0.2);
+        }
+        h1 {
+            font-size: 22px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--pure-black);
+            padding-bottom: 8px;
+            font-weight: bold;
+        }
+        @media (max-width: 560px) {
+            .container { margin: 60px 16px 30px; padding: 18px; }
+            #top-bar .title { font-size: 22px; }
+            h1 { font-size: 20px; }
+            .layout { flex-wrap: wrap; }
+            .left-panel { width: 100%; }
         }
         button {
             background: var(--accent);
@@ -59,7 +107,7 @@
         .tag-list { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
         .tag-badge {
             background: var(--tag-bg);
-            border: 1px solid #999;
+            border: 1px solid var(--gray-65);
             border-radius: 10px;
             padding: 4px 10px;
             font-size: 13px;
@@ -68,8 +116,8 @@
             gap: 6px;
         }
         .tag-badge .count {
-            background: #ddd;
-            color: #333;
+            background: var(--gray-85);
+            color: var(--pure-black);
             border-radius: 8px;
             padding: 0 6px;
             font-size: 11px;
@@ -79,7 +127,7 @@
             background: none;
             border: none;
             font-size: 15px;
-            color: #c00;
+            color: var(--pure-black);
             cursor: pointer;
             padding: 0;
             line-height: 1;
@@ -96,7 +144,7 @@
         .stats {
             margin-bottom: 16px;
             font-size: 13px;
-            color: #555;
+            color: var(--gray-65);
         }
         .stats span { font-weight: bold; }
 
@@ -112,7 +160,7 @@
             display: block;
             font-size: 13px;
             margin-top: 8px;
-            color: #555;
+            color: var(--gray-65);
         }
         .page-card input, .page-card textarea {
             width: 100%;
@@ -140,7 +188,7 @@
             background: var(--tag-bg);
             padding: 2px 8px;
             border-radius: 10px;
-            border: 1px solid #bbb;
+            border: 1px solid var(--gray-65);
             margin: 0;
         }
         .tag-selector.collapsed { display: none; }
@@ -205,6 +253,13 @@
     </style>
 </head>
 <body>
+<div id="top-bar">
+    <a class="title" href="./">蜘蜘</a>
+    <span class="subtitle">带你随便逛逛</span>
+    <a href="./about/menu/" class="top-bar-btn menu-btn" title="菜单" aria-label="菜单">≡</a>
+    <a href="./about/" class="top-bar-btn about-btn" title="关于 / About" aria-label="关于">?</a>
+</div>
+
 <div class="container">
     <h1>蜘蜘数据编辑器</h1>
 
@@ -245,6 +300,18 @@
     let PAGES = [];
     let originalHTML = '';
     let searchQuery = '';
+
+    // 未保存修改检测：离开页面前确认，避免丢改动
+    let savedSnapshot = JSON.stringify({ TAG_POOL, PAGES });
+    function dataSnapshot() { return JSON.stringify({ TAG_POOL, PAGES }); }
+    function isDirty() { return dataSnapshot() !== savedSnapshot; }
+    function markSaved() { savedSnapshot = dataSnapshot(); }
+    window.addEventListener('beforeunload', (e) => {
+        if (isDirty()) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
+    });
 
     // 计算每个标签的页面数量，并按数量降序返回
     function getTagCounts() {
@@ -302,6 +369,10 @@
     });
 
     document.getElementById('fileInput').addEventListener('change', function(e) {
+        if (isDirty() && !confirm('当前有未保存的修改，确定用新文件覆盖吗？')) {
+            e.target.value = '';
+            return;
+        }
         const file = e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
@@ -309,35 +380,26 @@
             originalHTML = ev.target.result;
             extractData(originalHTML);
             renderAll();
+            markSaved();
         };
         reader.readAsText(file);
     });
 
     function extractData(html) {
-        const poolMatch = html.match(/const TAG_POOL = (\[.*?\]);/);
-        TAG_POOL = poolMatch ? eval(poolMatch[1]) : [];
+        const poolMatch = html.match(/const TAG_POOL = (\[[\s\S]*?\]);/);
         const pagesMatch = html.match(/const PAGES = (\[[\s\S]*?\]);/);
-        if (pagesMatch) {
-            PAGES = eval(pagesMatch[1]);
-        } else {
-            const dataMatch = html.match(/const DATA = (\{[\s\S]*?\});/);
-            if (dataMatch) {
-                const data = eval('(' + dataMatch[1] + ')');
-                PAGES = [];
-                for (let [tag, pages] of Object.entries(data)) {
-                    pages.forEach(p => {
-                        const existing = PAGES.find(x => x.name === p.name && x.url === p.url);
-                        if (existing) {
-                            if (!existing.tags.includes(tag)) existing.tags.push(tag);
-                        } else {
-                            PAGES.push({ ...p, tags: [tag] });
-                        }
-                    });
-                }
-            } else {
-                PAGES = [];
-            }
+        // 用 JSON.parse 而不是 eval：数据块本来就是标准 JSON，
+        // 而且 eval 会对上传文件里的任意代码求值。
+        try {
+            TAG_POOL = poolMatch ? JSON.parse(poolMatch[1]) : [];
+            PAGES = pagesMatch ? JSON.parse(pagesMatch[1]) : [];
+        } catch (err) {
+            alert('数据块不是合法 JSON（' + err.message + '），请检查逗号、引号与括号。');
+            TAG_POOL = [];
+            PAGES = [];
+            return;
         }
+        if (!pagesMatch) alert('没有找到 const PAGES = [...]; 数据块，可能是文件版本不对。');
         PAGES.forEach(p => { if (!p.img) p.img = 'auto'; });
     }
 
@@ -486,6 +548,10 @@
     });
 
     document.getElementById('jsonFileInput').addEventListener('change', (e) => {
+        if (isDirty() && !confirm('当前有未保存的修改，确定用导入的 JSON 覆盖吗？')) {
+            e.target.value = '';
+            return;
+        }
         const file = e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
@@ -509,18 +575,42 @@
         e.target.value = ''; // 允许重复导入同一文件
     });
 
+    // 下载前校验：拦住"标签不在池里""链接重复""字段为空"这类低级错误
+    function validatePages() {
+        const errs = [];
+        const seen = new Set();
+        PAGES.forEach((p, i) => {
+            const n = i + 1;
+            if (!p.name) errs.push('#' + n + ' 名称为空');
+            if (!p.desc) errs.push('#' + n + ' 简介为空');
+            if (!/^https?:\/\//.test(p.url || '')) errs.push('#' + n + ' 链接不是 http(s)：' + (p.url || '(空)'));
+            if (seen.has(p.url)) errs.push('#' + n + ' 链接重复：' + p.url);
+            seen.add(p.url);
+            if (!p.tags || !p.tags.length) errs.push('#' + n + ' 没有标签');
+            (p.tags || []).forEach(t => {
+                if (!TAG_POOL.includes(t)) errs.push('#' + n + ' 标签不在 TAG_POOL 里：' + t);
+            });
+        });
+        return errs;
+    }
+
     // 下载更新后的 HTML
     document.getElementById('downloadBtn').addEventListener('click', () => {
-        if (!originalHTML) { alert('请先上传 zhizhi.html 文件'); return; }
+        if (!originalHTML) { alert('请先上传 index.html 文件'); return; }
+        const errs = validatePages();
+        if (errs.length) {
+            alert('还有 ' + errs.length + ' 个问题，先改完再下载：\n\n' + errs.slice(0, 12).join('\n'));
+            return;
+        }
         let newHTML = originalHTML;
-        newHTML = newHTML.replace(/const TAG_POOL = \[.*?\];/, `const TAG_POOL = ${JSON.stringify(TAG_POOL)};`);
+        newHTML = newHTML.replace(/const TAG_POOL = \[[\s\S]*?\];/, `const TAG_POOL = ${JSON.stringify(TAG_POOL)};`);
         newHTML = newHTML.replace(/const PAGES = \[[\s\S]*?\];/, `const PAGES = ${JSON.stringify(PAGES, null, 4)};`);
-        newHTML = newHTML.replace(/const DATA = \{[\s\S]*?\};/g, '// 旧数据已移除');
         const blob = new Blob([newHTML], { type: 'text/html' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = 'zhizhi_updated.html';
+        a.download = 'index.html';
         a.click();
+        markSaved();
     });
 
     function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
